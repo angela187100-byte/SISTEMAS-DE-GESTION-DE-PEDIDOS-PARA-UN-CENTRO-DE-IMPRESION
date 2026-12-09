@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block titulo %}Pedidos{% endblock %}
+{% block activo_ped %}active{% endblock %}
+{% block encabezado %}Gestión de Pedidos{% endblock %}
+
+{% block contenido %}
+<button class="btn btn-primary" onclick="abrirModal()" style="margin-bottom:15px;">+ Nuevo Pedido</button>
+
+<table>
+    <thead><tr><th>ID</th><th>Cliente</th><th>Usuario</th><th>Estado</th><th>Total</th><th>Fecha</th><th>Acciones</th></tr></thead>
+    <tbody id="tabla"><tr><td colspan="7">Cargando...</td></tr></tbody>
+</table>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <h3>Nuevo Pedido</h3>
+        <div class="form-group">
+            <label>Cliente</label>
+            <select id="cliente_id"></select>
+        </div>
+        <h4 style="margin:15px 0 10px; color:#475569;">Detalles</h4>
+        <div id="detalles"></div>
+        <button class="btn btn-primary btn-sm" onclick="agregarFila()" style="margin-bottom:15px;">+ Agregar servicio</button>
+        <div style="margin-top:15px;">
+            <button class="btn btn-success" onclick="guardar()">Crear Pedido</button>
+            <button class="btn btn-danger" onclick="cerrarModal()">Cancelar</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let servicios = [];
+
+    async function cargar() {
+        const [rp, rc, rs] = await Promise.all([
+            fetch(API + "/api/pedidos", { headers: headers() }),
+            fetch(API + "/api/clientes", { headers: headers() }),
+            fetch(API + "/api/servicios", { headers: headers() })
+        ]);
+        const pedidos = await rp.json();
+        const clientes = await rc.json();
+        servicios = await rs.json();
+
+        document.getElementById("cliente_id").innerHTML = clientes.map(c =>
+            `<option value="${c.id}">${c.nombre}</option>`
+        ).join("");
+
+        document.getElementById("tabla").innerHTML = pedidos.map(p => `
+            <tr>
+                <td>#${p.id}</td>
+                <td>${p.cliente_nombre}</td>
+                <td>${p.usuario_nombre}</td>
+                <td>
+                    <select onchange="cambiarEstado(${p.id}, this.value)" style="padding:4px; border-radius:4px;">
+                        ${["pendiente","en proceso","terminado","entregado"].map(e =>
+                            `<option ${p.estado===e?"selected":""}>${e}</option>`
+                        ).join("")}
+                    </select>
+                </td>
+                <td>Bs. ${parseFloat(p.total).toFixed(2)}</td>
+                <td>${new Date(p.fecha_pedido).toLocaleString()}</td>
+                <td>
+                    <button class="btn btn-danger btn-sm" onclick="eliminar(${p.id})">Eliminar</button>
+                </td>
+            </tr>
+        `).join("") || "<tr><td colspan='7'>No hay pedidos</td></tr>";
+    }
+
+    function abrirModal() {
+        document.getElementById("detalles").innerHTML = "";
+        agregarFila();
+        document.getElementById("modal").classList.add("activo");
+    }
+
+    function agregarFila() {
+        const div = document.createElement("div");
+        div.style.cssText = "display:flex; gap:8px; margin-bottom:8px; align-items:end;";
+        div.innerHTML = `
+            <div style="flex:2;"><label style="font-size:12px;">Servicio</label>
+                <select class="serv">${servicios.map(s =>
+                    `<option value="${s.id}" data-precio="${s.precio_unitario}">${s.nombre} (Bs.${s.precio_unitario})</option>`
+                ).join("")}</select>
+            </div>
+            <div style="flex:1;"><label style="font-size:12px;">Cantidad</label>
+                <input type="number" class="cant" value="1" min="1">
+            </div>
+            <div style="flex:2;"><label style="font-size:12px;">Características</label>
+                <input class="carac" placeholder="Opcional">
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">X</button>
+        `;
+        document.getElementById("detalles").appendChild(div);
+    }
+
+    function cerrarModal() { document.getElementById("modal").classList.remove("activo"); }
+
+    async function guardar() {
+        const cliente_id = parseInt(document.getElementById("cliente_id").value);
+        const filas = document.querySelectorAll("#detalles > div");
+        const detalles = [];
+        for (const f of filas) {
+            const sel = f.querySelector(".serv");
+            const cant = parseInt(f.querySelector(".cant").value);
+            const carac = f.querySelector(".carac").value;
+            if (cant > 0) detalles.push({
+                servicio_id: parseInt(sel.value),
+                cantidad: cant,
+                caracteristicas: carac
+            });
+        }
+        if (detalles.length === 0) { alert("Agrega al menos un servicio"); return; }
+
+        const r = await fetch(API + "/api/pedidos", {
+            method: "POST", headers: headers(),
+            body: JSON.stringify({ cliente_id, detalles })
+        });
+        if (!r.ok) { const e = await r.json(); alert(e.msg); return; }
+        cerrarModal(); cargar();
+    }
+
+    async function cambiarEstado(id, estado) {
+        await fetch(API + "/api/pedidos/" + id + "/estado", {
+            method: "PUT", headers: headers(),
+            body: JSON.stringify({ estado })
+        });
+        cargar();
+    }
+
+    async function eliminar(id) {
+        if (!confirm("¿Eliminar pedido?")) return;
+        await fetch(API + "/api/pedidos/" + id, { method: "DELETE", headers: headers() });
+        cargar();
+    }
+
+    cargar();
+</script>
+{% endblock %}

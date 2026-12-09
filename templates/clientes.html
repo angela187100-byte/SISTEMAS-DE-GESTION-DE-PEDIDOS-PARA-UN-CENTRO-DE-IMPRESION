@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes{% endblock %}
+{% block activo_cli %}active{% endblock %}
+{% block encabezado %}Gestión de Clientes{% endblock %}
+
+{% block contenido %}
+<button class="btn btn-primary" onclick="abrirModal()" style="margin-bottom:15px;">+ Nuevo Cliente</button>
+
+<table>
+    <thead><tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr></thead>
+    <tbody id="tabla"><tr><td colspan="5">Cargando...</td></tr></tbody>
+</table>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <h3 id="modalTitulo">Nuevo Cliente</h3>
+        <input type="hidden" id="clienteId">
+        <div class="form-group"><label>Nombre</label><input id="nombre"></div>
+        <div class="form-group"><label>Teléfono</label><input id="telefono"></div>
+        <div class="form-group"><label>Correo</label><input id="correo" type="email"></div>
+        <button class="btn btn-success" onclick="guardar()">Guardar</button>
+        <button class="btn btn-danger" onclick="cerrarModal()">Cancelar</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function cargar() {
+        const r = await fetch(API + "/api/clientes", { headers: headers() });
+        const data = await r.json();
+        document.getElementById("tabla").innerHTML = data.map(c => `
+            <tr>
+                <td>${c.id}</td><td>${c.nombre}</td><td>${c.telefono || ""}</td><td>${c.correo || ""}</td>
+                <td>
+                    <button class="btn btn-primary btn-sm" onclick='editar(${JSON.stringify(c)})'>Editar</button>
+                    <button class="btn btn-danger btn-sm" onclick="eliminar(${c.id})">Eliminar</button>
+                </td>
+            </tr>
+        `).join("") || "<tr><td colspan='5'>No hay clientes</td></tr>";
+    }
+
+    function abrirModal() {
+        document.getElementById("modalTitulo").textContent = "Nuevo Cliente";
+        document.getElementById("clienteId").value = "";
+        document.getElementById("nombre").value = "";
+        document.getElementById("telefono").value = "";
+        document.getElementById("correo").value = "";
+        document.getElementById("modal").classList.add("activo");
+    }
+
+    function editar(c) {
+        document.getElementById("modalTitulo").textContent = "Editar Cliente";
+        document.getElementById("clienteId").value = c.id;
+        document.getElementById("nombre").value = c.nombre;
+        document.getElementById("telefono").value = c.telefono || "";
+        document.getElementById("correo").value = c.correo || "";
+        document.getElementById("modal").classList.add("activo");
+    }
+
+    function cerrarModal() { document.getElementById("modal").classList.remove("activo"); }
+
+    async function guardar() {
+        const id = document.getElementById("clienteId").value;
+        const body = {
+            nombre: document.getElementById("nombre").value,
+            telefono: document.getElementById("telefono").value,
+            correo: document.getElementById("correo").value
+        };
+        const url = id ? API + "/api/clientes/" + id : API + "/api/clientes";
+        const method = id ? "PUT" : "POST";
+        await fetch(url, { method, headers: headers(), body: JSON.stringify(body) });
+        cerrarModal(); cargar();
+    }
+
+    async function eliminar(id) {
+        if (!confirm("¿Eliminar cliente?")) return;
+        const r = await fetch(API + "/api/clientes/" + id, { method: "DELETE", headers: headers() });
+        if (!r.ok) { const e = await r.json(); alert(e.msg); }
+        cargar();
+    }
+
+    cargar();
+</script>
+{% endblock %}

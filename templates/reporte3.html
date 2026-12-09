@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Pedidos por Estado{% endblock %}
+{% block activo_rep %}active{% endblock %}
+{% block encabezado %}Reporte: Pedidos por Estado{% endblock %}
+
+{% block contenido %}
+<div class="cards" id="cards"></div>
+<table>
+    <thead><tr><th>Estado</th><th>Cantidad</th><th>Ingresos (Bs.)</th></tr></thead>
+    <tbody id="tabla"><tr><td colspan="3">Cargando...</td></tr></tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (async () => {
+        const r = await fetch(API + "/api/reportes/pedidos-por-estado", { headers: headers() });
+        const data = await r.json();
+        document.getElementById("tabla").innerHTML = data.map(d => `
+            <tr><td>${d.estado}</td><td>${d.cantidad}</td><td>Bs. ${parseFloat(d.total_ingresos).toFixed(2)}</td></tr>
+        `).join("") || "<tr><td colspan='3'>Sin datos</td></tr>";
+
+        document.getElementById("cards").innerHTML = data.map(d => `
+            <div class="card"><h3>${d.estado}</h3><p>${d.cantidad}</p></div>
+        `).join("");
+    })();
+</script>
+{% endblock %}

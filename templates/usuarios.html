@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block activo_usu %}active{% endblock %}
+{% block encabezado %}Gestión de Usuarios{% endblock %}
+
+{% block contenido %}
+<button class="btn btn-primary" onclick="abrirModal()" style="margin-bottom:15px;">+ Nuevo Usuario</button>
+
+<table>
+    <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acciones</th></tr></thead>
+    <tbody id="tabla"><tr><td colspan="5">Cargando...</td></tr></tbody>
+</table>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <h3 id="modalTitulo">Nuevo Usuario</h3>
+        <input type="hidden" id="usuarioId">
+        <div class="form-group"><label>Nombre</label><input id="nombre"></div>
+        <div class="form-group"><label>Correo</label><input id="correo" type="email"></div>
+        <div class="form-group"><label>Contraseña</label><input id="password" type="password" placeholder="Dejar vacío para no cambiar"></div>
+        <div class="form-group">
+            <label>Rol</label>
+            <select id="rol">
+                <option value="admin">Admin</option>
+                <option value="operador">Operador</option>
+                <option value="cajero">Cajero</option>
+            </select>
+        </div>
+        <button class="btn btn-success" onclick="guardar()">Guardar</button>
+        <button class="btn btn-danger" onclick="cerrarModal()">Cancelar</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function cargar() {
+        const r = await fetch(API + "/api/usuarios", { headers: headers() });
+        const data = await r.json();
+        document.getElementById("tabla").innerHTML = data.map(u => `
+            <tr>
+                <td>${u.id}</td><td>${u.nombre}</td><td>${u.correo}</td><td>${u.rol}</td>
+                <td>
+                    <button class="btn btn-primary btn-sm" onclick='editar(${JSON.stringify(u)})'>Editar</button>
+                    <button class="btn btn-danger btn-sm" onclick="eliminar(${u.id})">Eliminar</button>
+                </td>
+            </tr>
+        `).join("") || "<tr><td colspan='5'>No hay usuarios</td></tr>";
+    }
+
+    function abrirModal() {
+        document.getElementById("modalTitulo").textContent = "Nuevo Usuario";
+        document.getElementById("usuarioId").value = "";
+        document.getElementById("nombre").value = "";
+        document.getElementById("correo").value = "";
+        document.getElementById("password").value = "";
+        document.getElementById("rol").value = "operador";
+        document.getElementById("modal").classList.add("activo");
+    }
+
+    function editar(u) {
+        document.getElementById("modalTitulo").textContent = "Editar Usuario";
+        document.getElementById("usuarioId").value = u.id;
+        document.getElementById("nombre").value = u.nombre;
+        document.getElementById("correo").value = u.correo;
+        document.getElementById("password").value = "";
+        document.getElementById("rol").value = u.rol;
+        document.getElementById("modal").classList.add("activo");
+    }
+
+    function cerrarModal() { document.getElementById("modal").classList.remove("activo"); }
+
+    async function guardar() {
+        const id = document.getElementById("usuarioId").value;
+        const body = {
+            nombre: document.getElementById("nombre").value,
+            correo: document.getElementById("correo").value,
+            rol: document.getElementById("rol").value
+        };
+        const pwd = document.getElementById("password").value;
+        if (pwd) body.password = pwd;
+        const url = id ? API + "/api/usuarios/" + id : API + "/api/usuarios";
+        const method = id ? "PUT" : "POST";
+        const r = await fetch(url, { method, headers: headers(), body: JSON.stringify(body) });
+        if (!r.ok) { const e = await r.json(); alert(e.msg); return; }
+        cerrarModal(); cargar();
+    }
+
+    async function eliminar(id) {
+        if (!confirm("¿Eliminar usuario?")) return;
+        const r = await fetch(API + "/api/usuarios/" + id, { method: "DELETE", headers: headers() });
+        if (!r.ok) { const e = await r.json(); alert(e.msg); }
+        cargar();
+    }
+
+    cargar();
+</script>
+{% endblock %}

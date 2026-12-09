@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Centro de Impresión{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block estilos %}{% endblock %}
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>🖨️ Centro Impresión</h2>
+    <a href="/dashboard" class="{% block activo_dash %}{% endblock %}">📊 Dashboard</a>
+    <a href="/clientes-ver" class="{% block activo_cli %}{% endblock %}">👥 Clientes</a>
+    <a href="/servicios-ver" class="{% block activo_ser %}{% endblock %}">🖨️ Servicios</a>
+    <a href="/pedidos-ver" class="{% block activo_ped %}{% endblock %}">📋 Pedidos</a>
+    <a href="/detalles-ver" class="{% block activo_det %}{% endblock %}">🔍 Detalles</a>
+    <a href="/usuarios-ver" class="{% block activo_usu %}{% endblock %}">👤 Usuarios</a>
+    <a href="/reportes-ver" class="{% block activo_rep %}{% endblock %}">📈 Reportes</a>
+    <a class="cerrar" onclick="cerrarSesion()">🚪 Cerrar sesión</a>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h1>{% block encabezado %}Panel{% endblock %}</h1>
+        <span class="user" id="usuarioActual">Cargando...</span>
+    </div>
+
+    {% block contenido %}{% endblock %}
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

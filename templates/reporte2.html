@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Servicios Más Solicitados{% endblock %}
+{% block activo_rep %}active{% endblock %}
+{% block encabezado %}Reporte: Servicios Más Solicitados{% endblock %}
+
+{% block contenido %}
+<table>
+    <thead><tr><th>ID</th><th>Servicio</th><th>Tipo</th><th>Cantidad Total</th><th>Ingresos (Bs.)</th></tr></thead>
+    <tbody id="tabla"><tr><td colspan="5">Cargando...</td></tr></tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (async () => {
+        const r = await fetch(API + "/api/reportes/servicios-mas-solicitados", { headers: headers() });
+        const data = await r.json();
+        document.getElementById("tabla").innerHTML = data.map(d => `
+            <tr>
+                <td>${d.id}</td><td>${d.nombre}</td><td>${d.tipo}</td>
+                <td>${d.total_cantidad}</td><td>Bs. ${parseFloat(d.total_ingresos).toFixed(2)}</td>
+            </tr>
+        `).join("") || "<tr><td colspan='5'>Sin datos</td></tr>";
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Centro de Impresión</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+    <div class="login-box">
+        <h1>🖨️ Centro de Impresión</h1>
+        <div class="error" id="error"></div>
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Correo</label>
+                <input type="email" id="correo" required placeholder="carlos.admin@centroimpresion.bo">
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" id="password" required placeholder="admin123">
+            </div>
+            <button type="submit" class="btn btn-primary">Ingresar</button>
+        </form>
+    </div>
+
+    <script>
+        const API = "http://localhost:5000";
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const correo = document.getElementById("correo").value;
+            const password = document.getElementById("password").value;
+            const error = document.getElementById("error");
+            error.style.display = "none";
+
+            try {
+                const r = await fetch(API + "/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ correo, password })
+                });
+                const data = await r.json();
+                if (!r.ok) {
+                    error.textContent = data.msg || "Error de login";
+                    error.style.display = "block";
+                    return;
+                }
+                localStorage.setItem("token", data.access_token);
+                localStorage.setItem("usuario", JSON.stringify(data.usuario));
+                window.location.href = "/dashboard";
+            } catch (err) {
+                error.textContent = "No se pudo conectar al servidor";
+                error.style.display = "block";
+            }
+        });
+    </script>
+</body>
+</html>

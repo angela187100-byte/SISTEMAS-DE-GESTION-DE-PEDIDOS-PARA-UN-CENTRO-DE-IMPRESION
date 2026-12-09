@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Clientes Top{% endblock %}
+{% block activo_rep %}active{% endblock %}
+{% block encabezado %}Reporte: Clientes con Más Pedidos{% endblock %}
+
+{% block contenido %}
+<table>
+    <thead><tr><th>ID</th><th>Cliente</th><th>Total Pedidos</th><th>Total Gastado (Bs.)</th></tr></thead>
+    <tbody id="tabla"><tr><td colspan="4">Cargando...</td></tr></tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (async () => {
+        const r = await fetch(API + "/api/reportes/clientes-top", { headers: headers() });
+        const data = await r.json();
+        document.getElementById("tabla").innerHTML = data.map(d => `
+            <tr>
+                <td>${d.id}</td><td>${d.nombre}</td><td>${d.total_pedidos}</td>
+                <td>Bs. ${parseFloat(d.total_gastado).toFixed(2)}</td>
+            </tr>
+        `).join("") || "<tr><td colspan='4'>Sin datos</td></tr>";
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Dashboard{% endblock %}
+{% block activo_dash %}active{% endblock %}
+{% block encabezado %}Dashboard{% endblock %}
+
+{% block contenido %}
+<div class="cards">
+    <div class="card"><h3>Pedidos pendientes</h3><p id="kPend">-</p></div>
+    <div class="card"><h3>Pedidos en proceso</h3><p id="kProc">-</p></div>
+    <div class="card"><h3>Pedidos entregados</h3><p id="kEntr">-</p></div>
+    <div class="card"><h3>Ingresos totales</h3><p id="kIng">-</p></div>
+</div>
+
+<h2 style="margin-bottom:15px; color:#1e293b;">Últimos pedidos</h2>
+<table>
+    <thead>
+        <tr><th>ID</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Fecha</th></tr>
+    </thead>
+    <tbody id="tablaPedidos">
+        <tr><td colspan="5">Cargando...</td></tr>
+    </tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function cargar() {
+        const [rp, re] = await Promise.all([
+            fetch(API + "/api/pedidos", { headers: headers() }),
+            fetch(API + "/api/reportes/pedidos-por-estado", { headers: headers() })
+        ]);
+        const pedidos = await rp.json();
+        const estados = await re.json();
+
+        let pend = 0, proc = 0, entr = 0, ing = 0;
+        estados.forEach(e => {
+            if (e.estado === "pendiente") pend = e.cantidad;
+            if (e.estado === "en proceso") proc = e.cantidad;
+            if (e.estado === "entregado") { entr = e.cantidad; ing = e.total_ingresos; }
+        });
+        document.getElementById("kPend").textContent = pend;
+        document.getElementById("kProc").textContent = proc;
+        document.getElementById("kEntr").textContent = entr;
+        document.getElementById("kIng").textContent = "Bs. " + parseFloat(ing).toFixed(2);
+
+        const tb = document.getElementById("tablaPedidos");
+        tb.innerHTML = pedidos.slice(0, 5).map(p => `
+            <tr>
+                <td>#${p.id}</td>
+                <td>${p.cliente_nombre}</td>
+                <td><span class="badge badge-${badgeEstado(p.estado)}">${p.estado}</span></td>
+                <td>Bs. ${parseFloat(p.total).toFixed(2)}</td>
+                <td>${new Date(p.fecha_pedido).toLocaleString()}</td>
+            </tr>
+        `).join("") || "<tr><td colspan='5'>No hay pedidos</td></tr>";
+    }
+
+    function badgeEstado(e) {
+        return { "pendiente": "pendiente", "en proceso": "proceso", "terminado": "terminado", "entregado": "entregado" }[e] || "pendiente";
+    }
+
+    cargar();
+</script>
+{% endblock %}

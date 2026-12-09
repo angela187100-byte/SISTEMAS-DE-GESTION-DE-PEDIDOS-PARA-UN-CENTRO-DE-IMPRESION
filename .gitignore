@@ -1,0 +1,20 @@
+# Entornos virtuales
+env/
+venv/
+.venv/
+
+# Archivos de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Variables de entorno
+.env
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# IDEs (VSCode, PyCharm, etc.)
+.vscode/
+.idea/

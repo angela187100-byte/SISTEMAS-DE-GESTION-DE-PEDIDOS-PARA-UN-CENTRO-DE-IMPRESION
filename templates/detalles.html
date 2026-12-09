@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Detalles de Pedido{% endblock %}
+{% block activo_det %}active{% endblock %}
+{% block encabezado %}Detalles de Pedido{% endblock %}
+
+{% block contenido %}
+<div class="form-group" style="max-width:400px; margin-bottom:20px;">
+    <label>Selecciona un pedido</label>
+    <select id="pedidoSel" onchange="cargarDetalles()"><option value="">-- Elegir --</option></select>
+</div>
+
+<div id="infoPedido"></div>
+<table id="tablaDetalles" style="display:none;">
+    <thead><tr><th>ID</th><th>Servicio</th><th>Cantidad</th><th>Características</th><th>Precio</th><th>Subtotal</th><th>Acciones</th></tr></thead>
+    <tbody></tbody>
+</table>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function cargarPedidos() {
+        const r = await fetch(API + "/api/pedidos", { headers: headers() });
+        const data = await r.json();
+        document.getElementById("pedidoSel").innerHTML = '<option value="">-- Elegir --</option>' +
+            data.map(p => `<option value="${p.id}">#${p.id} - ${p.cliente_nombre} (Bs.${p.total})</option>`).join("");
+    }
+
+    async function cargarDetalles() {
+        const id = document.getElementById("pedidoSel").value;
+        const info = document.getElementById("infoPedido");
+        const tabla = document.getElementById("tablaDetalles");
+        if (!id) { info.innerHTML = ""; tabla.style.display = "none"; return; }
+
+        const r = await fetch(API + "/api/pedidos/" + id, { headers: headers() });
+        const p = await r.json();
+        info.innerHTML = `
+            <div class="cards">
+                <div class="card"><h3>Cliente</h3><p style="font-size:16px;">${p.cliente_nombre}</p></div>
+                <div class="card"><h3>Estado</h3><p style="font-size:16px;">${p.estado}</p></div>
+                <div class="card"><h3>Total</h3><p>Bs. ${parseFloat(p.total).toFixed(2)}</p></div>
+            </div>
+        `;
+        tabla.style.display = "table";
+        tabla.querySelector("tbody").innerHTML = p.detalles.map(d => `
+            <tr>
+                <td>${d.id}</td><td>${d.servicio_nombre}</td><td>${d.cantidad}</td>
+                <td>${d.caracteristicas || ""}</td>
+                <td>Bs. ${parseFloat(d.precio_unitario).toFixed(2)}</td>
+                <td>Bs. ${parseFloat(d.subtotal).toFixed(2)}</td>
+                <td><button class="btn btn-danger btn-sm" onclick="eliminarDetalle(${d.id})">X</button></td>
+            </tr>
+        `).join("") || "<tr><td colspan='7'>Sin detalles</td></tr>";
+    }
+
+    async function eliminarDetalle(id) {
+        if (!confirm("¿Eliminar detalle?")) return;
+        await fetch(API + "/api/detalles/" + id, { method: "DELETE", headers: headers() });
+        cargarDetalles();
+    }
+
+    cargarPedidos();
+</script>
+{% endblock %}

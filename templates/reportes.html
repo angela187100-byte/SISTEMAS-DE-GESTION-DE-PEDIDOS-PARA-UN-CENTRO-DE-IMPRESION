@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block activo_rep %}active{% endblock %}
+{% block encabezado %}Reportes{% endblock %}
+
+{% block contenido %}
+<div class="cards">
+    <div class="card" style="cursor:pointer;" onclick="location.href='/reportes-ver/reporte_1'">
+        <h3>📈 Reporte 1</h3><p style="font-size:16px;">Ingresos por período</p>
+    </div>
+    <div class="card" style="cursor:pointer;" onclick="location.href='/reportes-ver/reporte_2'">
+        <h3>🖨️ Reporte 2</h3><p style="font-size:16px;">Servicios más solicitados</p>
+    </div>
+    <div class="card" style="cursor:pointer;" onclick="location.href='/reportes-ver/reporte_3'">
+        <h3>📋 Reporte 3</h3><p style="font-size:16px;">Pedidos por estado</p>
+    </div>
+    <div class="card" style="cursor:pointer;" onclick="location.href='/reportes-ver/reporte_4'">
+        <h3>👥 Reporte 4</h3><p style="font-size:16px;">Clientes top</p>
+    </div>
+</div>
+{% endblock %}
